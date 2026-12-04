@@ -1,9 +1,9 @@
-public protocol Quantized {
+public protocol Quantizable {
     associatedtype Scalar: BinaryFloatingPoint
     static var quantum: Scalar { get }
 }
 
-extension Quantized {
+extension Quantizable {
     public static func quantize(_ value: Scalar) throws(Quantizer<Scalar>.Error) -> Scalar {
         try Quantizer(quantum: quantum)(value)
     }

@@ -8,15 +8,7 @@ let package = Package(
         .library(
             name: "Quantizer",
             targets: ["Quantizer"]
-        ),
-        .library(
-            name: "Quantizer Foundation Integration",
-            targets: ["Quantizer Foundation Integration"]
-        ),
-        .library(
-            name: "Quantizer Test Support",
-            targets: ["Quantizer Test Support"]
-        ),
+        )
     ],
     dependencies: [
         .package(
@@ -35,22 +27,9 @@ let package = Package(
             ],
             path: "Sources/Quantizer"
         ),
-        .target(
-            name: "Quantizer Foundation Integration",
-            dependencies: [.target(name: "Quantizer")],
-            path: "Sources/Quantizer Foundation Integration"
-        ),
-        .target(
-            name: "Quantizer Test Support",
-            dependencies: [.target(name: "Quantizer")],
-            path: "Tests/Support"
-        ),
         .testTarget(
             name: "Quantizer Tests",
-            dependencies: [
-                .target(name: "Quantizer"),
-                .target(name: "Quantizer Test Support"),
-            ],
+            dependencies: [.target(name: "Quantizer")],
             path: "Tests/Quantizer Tests"
         ),
     ],
