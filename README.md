@@ -1,6 +1,6 @@
 # quantizer
 
-Use this package when a floating-point value must snap to a uniform grid of step `quantum` (prices in cents, coordinates on a pixel grid, durations in ticks), or be stored as an integer count of grid steps and recovered from it. Start from `Quantizer<Scalar>`; when the step is a fixed property of a type, conform that type to `Quantizable`. To round to whole numbers without a grid, use `Rounding` from swift-rounding directly.
+Use this package when a floating-point value must snap to a uniform grid of step `quantum` (prices in cents, coordinates on a pixel grid, durations in ticks), or be stored as an integer count of grid steps and recovered from it. Start from `Quantizer<Scalar>`; when the step is a fixed property of a type, conform that type to `Quantizable`. To round to whole numbers without a grid, use `Rounding` from rounding directly.
 
 ## Laws
 
