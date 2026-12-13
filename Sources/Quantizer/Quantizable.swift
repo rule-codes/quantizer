@@ -10,6 +10,3 @@ extension Quantizable {
 
     public static func quantum<T: BinaryFloatingPoint>(as type: T.Type) -> T { T(quantum) }
 }
-
-@available(*, deprecated, renamed: "Quantizable")
-public typealias Quantized = Quantizable
