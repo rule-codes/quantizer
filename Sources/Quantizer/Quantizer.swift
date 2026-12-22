@@ -43,3 +43,5 @@ extension Quantizer where Scalar: BinaryFloatingPoint {
 extension Quantizer: Swift::Sendable where Scalar: Swift::Sendable {}
 
 extension Quantizer: Swift::Equatable {}
+
+extension Quantizer: Swift.Hashable where Scalar: Swift.Hashable {}
