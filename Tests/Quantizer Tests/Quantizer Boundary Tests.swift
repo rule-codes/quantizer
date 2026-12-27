@@ -45,6 +45,15 @@ extension `Quantizer Boundary Tests` {
         }
 
         @Test
+        func `a value that rounds up past the largest finite number is out of range`() throws {
+            let largest = Double.greatestFiniteMagnitude
+            let grid = try Quantizer<Double>(quantum: largest * 0.75, rounding: .up)
+            #expect(try grid.coordinate(for: largest) == 2)
+            #expect(throws: Quantizer<Double>.Error.outOfRange) { try grid(largest) }
+            #expect(try grid(-largest) == -largest * 0.75)
+        }
+
+        @Test
         func `a quantized type uses its own quantum`() throws {
             #expect(try Quarter.quantize(0.3) == 0.25)
             #expect(Quarter.quantum(as: Float.self) == 0.25)
