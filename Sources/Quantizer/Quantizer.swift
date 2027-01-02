@@ -14,9 +14,21 @@ public struct Quantizer<Scalar: FloatingPoint> {
 extension Quantizer {
     public func coordinate(for value: Scalar) throws(Error) -> Scalar {
         guard value.isFinite else { throw .nonfinite }
-        let coordinate = value / quantum
-        guard coordinate.isFinite else { throw .outOfRange }
-        do { return try rounding(coordinate) } catch { throw .inexact }
+        let quotient = value / quantum
+        guard quotient.isFinite else { throw .outOfRange }
+        if let tick = tick(at: value, near: quotient) { return tick }
+        do {
+            switch rounding {
+            case .exact:
+                throw Error.inexact
+
+            case .nearest:
+                return try rounding(quotient)
+
+            case .direction, .odd:
+                return try coordinate(for: value, between: quotient)
+            }
+        } catch { throw .inexact }
     }
 
     public func callAsFunction(_ value: Scalar) throws(Error) -> Scalar {
@@ -26,11 +38,47 @@ extension Quantizer {
     }
 
     public func value<T: BinaryInteger>(at ticks: T) throws(Error) -> Scalar {
-        let coordinate = Scalar(ticks)
+        guard Scalar(ticks).isFinite else { throw .outOfRange }
+        guard let coordinate = Scalar(exactly: ticks) else { throw .inexact }
         let value = coordinate * quantum
-        guard coordinate.isFinite, value.isFinite else { throw .outOfRange }
+        guard value.isFinite else { throw .outOfRange }
+        guard tick(at: value, near: value / quantum) == coordinate else { throw .inexact }
         return value
     }
+}
+
+extension Quantizer {
+    private func tick(at value: Scalar, near quotient: Scalar) -> Scalar? {
+        let candidate = quotient.rounded()
+        if candidate * quantum == value { return candidate }
+        let lower = tick(before: candidate)
+        if lower * quantum == value { return lower }
+        let upper = tick(after: candidate)
+        if upper * quantum == value { return upper }
+        return nil
+    }
+
+    private func coordinate(for value: Scalar, between quotient: Scalar) throws(Rounding.Error) -> Scalar {
+        var lower = quotient.rounded(.down)
+        if lower * quantum > value {
+            lower = tick(before: lower)
+        } else if tick(after: lower) * quantum <= value {
+            lower = tick(after: lower)
+        }
+        let upper = tick(after: lower)
+        let (inner, outer) = value.sign == .minus ? (upper, lower) : (lower, upper)
+        let increments = try rounding.increments(
+            sign: value.sign,
+            parity: inner.truncatingRemainder(dividingBy: 2) == 0 ? .even : .odd,
+            fraction: .less
+        )
+        let result = increments ? outer : inner
+        return result == 0 ? Scalar(signOf: value, magnitudeOf: 0) : result
+    }
+
+    private func tick(before tick: Scalar) -> Scalar { Swift.min(tick - 1, tick.nextDown) }
+
+    private func tick(after tick: Scalar) -> Scalar { Swift.max(tick + 1, tick.nextUp) }
 }
 
 extension Quantizer where Scalar: BinaryFloatingPoint {

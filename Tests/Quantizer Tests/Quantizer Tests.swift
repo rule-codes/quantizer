@@ -15,6 +15,47 @@ extension `Quantizer Tests` {
             #expect(try Quantizer<Double>(quantum: 1, rounding: .even)(2.5) == 2)
         }
 
+        @Test func `A value on the grid stays on its tick under every directed rounding`() throws {
+            for rounding in [Rounding.down, .up, .zero, .away, .odd, .exact] {
+                let grid = try Quantizer<Double>(quantum: 0.01, rounding: rounding)
+                for tick in -100_000...100_000 {
+                    let value = try grid.value(at: tick)
+                    #expect(try grid(value) == value)
+                    #expect(try grid.ticks(for: value, as: Int.self) == tick)
+                }
+            }
+        }
+
+        @Test func `A value beside the grid rounds to the tick on its side`() throws {
+            let down = try Quantizer<Double>(quantum: 0.01, rounding: .down)
+            let up = try Quantizer<Double>(quantum: 0.01, rounding: .up)
+            for tick in 1...10_000 {
+                let value = try down.value(at: tick)
+                #expect(try down.ticks(for: value.nextDown, as: Int.self) == tick - 1)
+                #expect(try up.ticks(for: value.nextUp, as: Int.self) == tick + 1)
+            }
+            #expect(try down.coordinate(for: -0.001) == -1)
+            #expect(try up.coordinate(for: -0.001).sign == .minus)
+        }
+
+        @Test func `A tick whose value cannot give it back is inexact`() throws {
+            let unit = try Quantizer<Double>(quantum: 1)
+            #expect(throws: Quantizer<Double>.Error.inexact) { try unit.value(at: (1 << 53) + 1) }
+            #expect(try unit.value(at: 1 << 60) == 0x1p60)
+            let odd = try Quantizer<Double>(quantum: 1.5)
+            var collapsed = 0
+            for tick in ((1 << 53) - 100)...(1 << 53) {
+                do throws(Quantizer<Double>.Error) {
+                    let value = try odd.value(at: tick)
+                    #expect(try odd.ticks(for: value, as: Int.self) == tick)
+                } catch {
+                    #expect(error == .inexact)
+                    collapsed += 1
+                }
+            }
+            #expect(collapsed > 0)
+        }
+
         @Test func `Quantization has no implicit Int64 boundary`() throws {
             let grid = try Quantizer<Double>(quantum: 1)
             #expect(try grid(0x1p80) == 0x1p80)

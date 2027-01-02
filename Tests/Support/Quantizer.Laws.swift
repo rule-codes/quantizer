@@ -19,3 +19,45 @@ extension Quantizer.Laws {
         }
     }
 }
+
+extension Quantizer.Laws {
+    public static func fixed(quantum: Scalar, over samples: [Scalar]) -> Bool {
+        roundings.allSatisfy { rounding in
+            do throws(Quantizer<Scalar>.Error) {
+                let grid = try Quantizer(quantum: quantum, rounding: rounding)
+                for sample in samples {
+                    do throws(Quantizer<Scalar>.Error) {
+                        let once = try grid(sample)
+                        guard try grid(once) == once else { return false }
+                    } catch .inexact where rounding == .exact {
+                        continue
+                    }
+                }
+                return true
+            } catch {
+                return false
+            }
+        }
+    }
+
+    public static func ticks(quantum: Scalar, over ticks: some Swift.Sequence<Int64>) -> Bool {
+        roundings.allSatisfy { rounding in
+            do throws(Quantizer<Scalar>.Error) {
+                let grid = try Quantizer(quantum: quantum, rounding: rounding)
+                for tick in ticks {
+                    let value = try grid.value(at: tick)
+                    guard try grid(value) == value, try grid.ticks(for: value, as: Int64.self) == tick else { return false }
+                }
+                return true
+            } catch {
+                return false
+            }
+        }
+    }
+
+    private static var roundings: [Rounding] {
+        Rounding.Direction.allCases.map(Rounding.direction)
+            + Rounding.Nearest.allCases.map(Rounding.nearest)
+            + [.odd, .exact]
+    }
+}
